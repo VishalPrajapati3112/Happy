@@ -7,6 +7,8 @@ from app.brain.response_generator import generate_response
 from app.actions.app_control import open_app
 from app.actions.web_control import open_website, search_web
 from app.actions.system_control import open_folder
+from app.voice.listen import listen_command
+from app.voice.speak import speak
 
 app = FastAPI()
 
@@ -27,9 +29,8 @@ def root():
     return {"message": "Jarvis backend running"}
 
 
-@app.post("/command")
-def handle_command(data: CommandRequest):
-    text = data.text.strip()
+def process_text_command(text: str):
+    text = text.strip()
 
     if not text:
         return {
@@ -102,4 +103,39 @@ def handle_command(data: CommandRequest):
         "status": "success",
         "message": reply,
         "state": "speaking"
+    }
+
+
+@app.post("/command")
+def handle_command(data: CommandRequest):
+    return process_text_command(data.text)
+
+
+@app.get("/listen")
+def listen_route():
+    success, result = listen_command()
+
+    if not success:
+        return {
+            "status": "error",
+            "heard_text": "",
+            "message": result,
+            "state": "idle"
+        }
+
+    command_result = process_text_command(result)
+    command_result["heard_text"] = result
+
+    if command_result["status"] == "success":
+        speak(command_result["message"])
+
+    return command_result
+
+
+@app.post("/speak")
+def speak_route(data: CommandRequest):
+    speak(data.text)
+    return {
+        "status": "success",
+        "message": "Speech completed"
     }
