@@ -38,26 +38,48 @@ def open_website(site_text: str):
     for key, url in KNOWN_SITES.items():
         if key in site_name:
             webbrowser.open(url)
-            return True, f"Opening {key} website"
+            return True, f"Opening {key} website", key
 
-    guessed = site_name.replace(" ", "")
-    if guessed:
-        webbrowser.open(f"https://www.{guessed}.com")
-        return True, f"Opening {guessed} website"
+    return False, "Could not identify website", None
 
-    return False, "Could not identify website"
+def extract_search_query(query_text: str):
+    cleaned = query_text.lower().strip()
 
-def search_web(query_text: str):
-    cleaned = query_text.lower()
+    removable_phrases = [
+        "search karo",
+        "search",
+        "dhoondo",
+        "find",
+        "google par",
+        "youtube par",
+        "youtube pe",
+        "google pe",
+    ]
 
-    for word in ["search", "dhoondo", "find", "google par", "search karo"]:
-        cleaned = cleaned.replace(word, "")
+    for phrase in removable_phrases:
+        cleaned = cleaned.replace(phrase, "")
 
-    cleaned = cleaned.strip()
+    return cleaned.strip()
+
+def search_web(query_text: str, context_site: str | None = None):
+    cleaned = extract_search_query(query_text)
 
     if not cleaned:
         return False, "No search query found"
 
     encoded = urllib.parse.quote(cleaned)
+
+    if context_site == "youtube":
+        webbrowser.open(f"https://www.youtube.com/results?search_query={encoded}")
+        return True, f"Searching YouTube for {cleaned}"
+
+    if context_site == "github":
+        webbrowser.open(f"https://github.com/search?q={encoded}")
+        return True, f"Searching GitHub for {cleaned}"
+
+    if context_site == "google":
+        webbrowser.open(f"https://www.google.com/search?q={encoded}")
+        return True, f"Searching Google for {cleaned}"
+
     webbrowser.open(f"https://www.google.com/search?q={encoded}")
     return True, f"Searching for {cleaned}"

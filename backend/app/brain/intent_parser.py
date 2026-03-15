@@ -1,25 +1,27 @@
 def parse_intent(text: str):
     text = text.lower().strip()
 
-    app_keywords = ["khol", "open", "start", "launch", "chala", "run"]
+    if "ctrl s" in text or "save karo" in text:
+        return {"type": "save"}
+
+    if "enter dabao" in text or "press enter" in text or text == "enter":
+        return {"type": "enter"}
+
+    if "type" in text or "likho" in text or "write" in text:
+        return {"type": "type"}
+
     search_keywords = ["search", "dhoondo", "find"]
-    folder_keywords = ["folder", "directory"]
-    website_keywords = ["website", "site", ".com", ".in", ".org"]
-
     if any(word in text for word in search_keywords):
-        return {"type": "search", "target": text}
+        return {"type": "search"}
 
-    if any(word in text for word in folder_keywords):
-        return {"type": "folder", "target": text}
+    if "folder" in text or "directory" in text:
+        return {"type": "folder"}
 
-    if any(word in text for word in app_keywords):
-        return {"type": "open", "target": text}
+    if "website" in text or "site" in text or ".com" in text or ".in" in text or ".org" in text:
+        return {"type": "website"}
 
-    if any(word in text for word in website_keywords):
-        return {"type": "website", "target": text}
+    open_keywords = ["khol", "open", "start", "launch"]
+    if any(word in text for word in open_keywords):
+        return {"type": "open"}
 
-    common_chat = ["hello", "hi", "kaise", "kya", "samjhao", "help", "exam", "padhai"]
-    if any(word in text for word in common_chat):
-        return {"type": "chat", "target": text}
-
-    return {"type": "open", "target": text}
+    return {"type": "chat"}

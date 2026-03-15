@@ -1,6 +1,7 @@
 import os
 import subprocess
 import shutil
+import time
 
 COMMON_APPS = {
     "chrome": {
@@ -40,7 +41,7 @@ COMMON_APPS = {
     "spotify": {
         "type": "app_or_web",
         "paths": [
-            r"C:\Users\%USERNAME%\AppData\Roaming\Spotify\Spotify.exe"
+            r"C:\Users\%USERNAME%\AppData\Roaming\Spotify\Spotify.exe",
         ],
     },
     "telegram": {
@@ -54,13 +55,26 @@ COMMON_APPS = {
     "notion": {
         "type": "app_or_web",
         "paths": [
-            r"C:\Users\%USERNAME%\AppData\Local\Programs\Notion\Notion.exe"
+            r"C:\Users\%USERNAME%\AppData\Local\Programs\Notion\Notion.exe",
         ],
+    },
+    "explorer": {
+        "type": "local_only",
+        "paths": ["explorer.exe"],
     },
 }
 
+BUILTIN_EXE_COMMANDS = {
+    "notepad.exe",
+    "calc.exe",
+    "mspaint.exe",
+    "cmd.exe",
+    "explorer.exe",
+}
+
+
 def normalize_app_name(text: str):
-    text = text.lower()
+    text = text.lower().strip()
 
     mappings = {
         "google chrome": "chrome",
@@ -78,6 +92,8 @@ def normalize_app_name(text: str):
         "spotify": "spotify",
         "telegram": "telegram",
         "notion": "notion",
+        "file explorer": "explorer",
+        "explorer": "explorer",
     }
 
     for key, value in mappings.items():
@@ -85,13 +101,56 @@ def normalize_app_name(text: str):
             return value
 
     words_to_remove = [
-        "open", "khol", "khol do", "start", "launch", "run",
-        "please", "jarvis", "app"
+        "open",
+        "khol",
+        "khol do",
+        "start",
+        "launch",
+        "run",
+        "please",
+        "jarvis",
+        "app",
     ]
+
     cleaned = text
     for word in words_to_remove:
         cleaned = cleaned.replace(word, "")
+
     return cleaned.strip()
+
+
+def _launch_target(target: str):
+    expanded = os.path.expandvars(target)
+
+    try:
+        if expanded.endswith(":"):
+            os.startfile(expanded)
+            time.sleep(1.5)
+            return True
+
+        if expanded.lower() in BUILTIN_EXE_COMMANDS:
+            subprocess.Popen([expanded])
+            time.sleep(1.5)
+            return True
+
+        if expanded.endswith(".exe"):
+            if os.path.exists(expanded):
+                subprocess.Popen([expanded])
+                time.sleep(1.5)
+                return True
+            return False
+
+        command_path = shutil.which(expanded)
+        if command_path:
+            subprocess.Popen([command_path])
+            time.sleep(1.5)
+            return True
+
+        return False
+
+    except Exception:
+        return False
+
 
 def open_app(app_text: str):
     app_name = normalize_app_name(app_text)
@@ -104,27 +163,15 @@ def open_app(app_text: str):
         app_type = app_info["type"]
 
         for candidate in app_info["paths"]:
-            expanded = os.path.expandvars(candidate)
-
-            try:
-                if expanded.endswith(".exe"):
-                    if os.path.exists(expanded) or expanded.lower() in ["notepad.exe", "calc.exe", "mspaint.exe", "cmd.exe"]:
-                        subprocess.Popen([expanded])
-                        return True, f"Opening {app_name}", app_type == "app_or_web"
-                elif expanded.endswith(":"):
-                    os.startfile(expanded)
-                    return True, f"Opening {app_name}", app_type == "app_or_web"
-                else:
-                    if shutil.which(expanded):
-                        subprocess.Popen([expanded])
-                        return True, f"Opening {app_name}", app_type == "app_or_web"
-            except Exception:
-                continue
+            launched = _launch_target(candidate)
+            if launched:
+                return True, f"Opening {app_name}", app_type == "app_or_web"
 
         path_command = shutil.which(app_name)
         if path_command:
             try:
                 subprocess.Popen([path_command])
+                time.sleep(1.5)
                 return True, f"Opening {app_name}", app_type == "app_or_web"
             except Exception:
                 pass
@@ -135,6 +182,7 @@ def open_app(app_text: str):
     if path_command:
         try:
             subprocess.Popen([path_command])
+            time.sleep(1.5)
             return True, f"Opening {app_name}", True
         except Exception:
             pass
