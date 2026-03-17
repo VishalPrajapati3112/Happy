@@ -3,43 +3,83 @@ import time
 
 pyautogui.PAUSE = 0.3
 
-def extract_text_to_type(text: str):
-    cleaned = text
-
-    removable_phrases = [
-        "type", "likho", "write",
-        "type karo", "likh do", "write down"
-    ]
-
-    for phrase in removable_phrases:
-        cleaned = cleaned.lower().replace(phrase, "")
-
-    return cleaned.strip()
 
 def type_text(text):
-    content = extract_text_to_type(text)
+    cleaned = text.lower()
 
-    if not content:
+    for word in ["type", "likho", "write", "likh do"]:
+        cleaned = cleaned.replace(word, "")
+
+    cleaned = cleaned.strip()
+
+    if not cleaned:
         return False, "No text to type"
 
-    time.sleep(1.0)
-    pyautogui.write(content, interval=0.05)
-    return True, f"Typed: {content}"
+    time.sleep(0.5)
+    pyautogui.write(cleaned, interval=0.05)
+    return True, f"Typed: {cleaned}"
+
 
 def press_enter():
-    time.sleep(0.5)
     pyautogui.press("enter")
     return True, "Pressed Enter"
 
+
+def press_tab():
+    pyautogui.press("tab")
+    return True, "Pressed Tab"
+
+
+def press_escape():
+    pyautogui.press("esc")
+    return True, "Pressed Escape"
+
+
 def press_ctrl_s():
-    time.sleep(0.5)
     pyautogui.hotkey("ctrl", "s")
     return True, "Pressed Ctrl + S"
 
-def press_shortcut(keys: list[str]):
-    if not keys:
-        return False, "No shortcut keys provided"
 
-    time.sleep(0.5)
-    pyautogui.hotkey(*keys)
-    return True, f"Pressed {' + '.join(keys)}"
+def press_ctrl_c():
+    pyautogui.hotkey("ctrl", "c")
+    return True, "Copied"
+
+
+def press_ctrl_v():
+    pyautogui.hotkey("ctrl", "v")
+    return True, "Pasted"
+
+
+def new_tab():
+    pyautogui.hotkey("ctrl", "t")
+    return True, "New tab opened"
+
+
+def close_tab():
+    pyautogui.hotkey("ctrl", "w")
+    return True, "Tab closed"
+
+
+def scroll_down():
+    pyautogui.scroll(-500)
+    return True, "Scrolled down"
+
+
+def scroll_up():
+    pyautogui.scroll(500)
+    return True, "Scrolled up"
+
+
+def left_click():
+    pyautogui.click()
+    return True, "Clicked"
+
+
+def right_click():
+    pyautogui.rightClick()
+    return True, "Right click"
+
+
+def double_click():
+    pyautogui.doubleClick()
+    return True, "Double clicked"

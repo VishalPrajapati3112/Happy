@@ -1,13 +1,31 @@
+import cmd
 import time
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.actions.input_control import (
+    type_text,
+    press_enter,
+    press_ctrl_s,
+    press_tab,
+    press_escape,
+    press_ctrl_c,
+    press_ctrl_v,
+    new_tab,
+    close_tab,
+    scroll_down,
+    scroll_up,
+    left_click,
+    right_click,
+)
+
+from app.actions.input_control import double_click
 from app.brain.command_splitter import split_commands
 from app.brain.intent_parser import parse_intent
 from app.brain.response_generator import generate_response
-
+# from app.actions.browser_control import open_youtube, youtube_search, play_first_video
 from app.actions.input_control import type_text, press_enter, press_ctrl_s
 from app.actions.app_control import open_app
 from app.actions.web_control import open_website, search_web
@@ -39,70 +57,98 @@ def root():
 
 def process_single_command(cmd: str):
     intent = parse_intent(cmd)
-    context = get_context()
 
-    if intent["type"] == "type":
-        success, message = type_text(cmd)
-        return success, message, "executing"
-
-    if intent["type"] == "enter":
-        success, message = press_enter()
-        return success, message, "executing"
-
-    if intent["type"] == "save":
-        success, message = press_ctrl_s()
-        return success, message, "executing"
-
-    if intent["type"] == "search":
-        success, message = search_web(cmd, context_site=context.get("site"))
-        return success, message, "executing" if success else "idle"
-
-    if intent["type"] == "folder":
-        success, message = open_folder(cmd)
-        if success:
-            set_context(app="explorer", site=None)
-        return success, message, "executing" if success else "idle"
-
-    if intent["type"] == "website":
-        success, message, site_name = open_website(cmd)
-        if success:
-            set_context(app="browser", site=site_name)
-        return success, message, "executing" if success else "idle"
-
-    if intent["type"] == "open":
-        success, message, allow_web_fallback = open_app(cmd)
-
-        if success:
-            lowered = cmd.lower()
-
-            if "chrome" in lowered:
-                set_context(app="chrome", site=None)
-            elif "youtube" in lowered:
-                set_context(app="browser", site="youtube")
-            elif "google" in lowered:
-                set_context(app="browser", site="google")
-            elif "github" in lowered:
-                set_context(app="browser", site="github")
-            else:
-                set_context(app=lowered, site=None)
-
+    try:
+        if intent["type"] == "type":
+            success, message = type_text(cmd)
             return success, message, "executing"
 
-        if allow_web_fallback:
-            website_success, website_message, site_name = open_website(cmd)
-            if website_success:
-                set_context(app="browser", site=site_name)
-                return True, f"{message}. Fallback: {website_message}", "executing"
+        if intent["type"] == "enter":
+            success, message = press_enter()
+            return success, message, "executing"
 
-            search_success, search_message = search_web(cmd, context_site=context.get("site"))
-            if search_success:
-                return True, f"{message}. Fallback: {search_message}", "executing"
+        if intent["type"] == "save":
+            success, message = press_ctrl_s()
+            return success, message, "executing"
 
-        return False, message, "idle"
+        if intent["type"] == "tab":
+            success, message = press_tab()
+            return success, message, "executing"
 
-    reply = generate_response(cmd)
-    return True, reply, "speaking"
+        if intent["type"] == "escape":
+            success, message = press_escape()
+            return success, message, "executing"
 
+        if intent["type"] == "copy":
+            success, message = press_ctrl_c()
+            return success, message, "executing"
+
+        if intent["type"] == "paste":
+            success, message = press_ctrl_v()
+            return success, message, "executing"
+
+        if intent["type"] == "new_tab":
+            success, message = new_tab()
+            return success, message, "executing"
+
+        if intent["type"] == "close_tab":
+            success, message = close_tab()
+            return success, message, "executing"
+
+        if intent["type"] == "scroll_down":
+            success, message = scroll_down()
+            return success, message, "executing"
+
+        if intent["type"] == "scroll_up":
+            success, message = scroll_up()
+            return success, message, "executing"
+
+        if intent["type"] == "click":
+            success, message = left_click()
+            return success, message, "executing"
+
+        if intent["type"] == "right_click":
+            success, message = right_click()
+            return success, message, "executing"
+
+        if intent["type"] == "double_click":
+            success, message = double_click()
+            return success, message, "executing"
+
+        if intent["type"] == "folder":
+            success, message = open_folder(cmd)
+            return success, message, "executing" if success else "idle"
+
+        if intent["type"] == "website":
+            success, message, site_name = open_website(cmd)
+            return success, message, "executing" if success else "idle"
+
+        if intent["type"] == "search":
+            success, message = search_web(cmd)
+            return success, message, "executing" if success else "idle"
+
+        if intent["type"] == "open":
+            success, message, allow_web_fallback = open_app(cmd)
+
+            if success:
+                return success, message, "executing"
+
+            if allow_web_fallback:
+                website_success, website_message, site_name = open_website(cmd)
+                if website_success:
+                    return True, website_message, "executing"
+
+                search_success, search_message = search_web(cmd)
+                if search_success:
+                    return True, search_message, "executing"
+
+            return False, message, "idle"
+
+        reply = generate_response(cmd)
+        return True, reply, "speaking"
+
+    except Exception as e:
+        return False, f"Command failed: {cmd} | {str(e)}", "idle"
 
 @app.post("/command")
 def handle_command(data: CommandRequest):
@@ -179,3 +225,4 @@ def speak_route(data: CommandRequest):
         "status": "success",
         "message": "Speech completed"
     }
+    
