@@ -6,6 +6,7 @@ function App() {
   const [response, setResponse] = useState("Jarvis ready hai.");
   const [state, setState] = useState("idle");
   const [heardText, setHeardText] = useState("");
+  const [activeWindow, setActiveWindow] = useState(null);
 
   const sendCommand = async () => {
     if (!command.trim()) return;
@@ -22,13 +23,17 @@ function App() {
       });
 
       const data = await res.json();
+
       setResponse(data.message || "Done");
       setState(data.state || "idle");
       setHeardText(command);
+      setActiveWindow(data.active_window || null);
       setCommand("");
+    // eslint-disable-next-line no-unused-vars
     } catch (error) {
       setResponse("Backend connection failed");
       setState("idle");
+      setActiveWindow(null);
     }
   };
 
@@ -43,9 +48,12 @@ function App() {
       setHeardText(data.heard_text || "");
       setResponse(data.message || "No response");
       setState(data.state || "idle");
+      setActiveWindow(data.active_window || null);
+    // eslint-disable-next-line no-unused-vars
     } catch (error) {
       setResponse("Voice listening failed");
       setState("idle");
+      setActiveWindow(null);
     }
   };
 
@@ -83,6 +91,27 @@ function App() {
           <>
             <strong>You said:</strong>
             <p>{heardText}</p>
+          </>
+        )}
+
+        {activeWindow?.title && (
+          <>
+            <strong>Active Window:</strong>
+            <p>{activeWindow.title}</p>
+          </>
+        )}
+
+        {activeWindow?.app && (
+          <>
+            <strong>Detected App:</strong>
+            <p>{activeWindow.app}</p>
+          </>
+        )}
+
+        {activeWindow?.site && (
+          <>
+            <strong>Detected Site:</strong>
+            <p>{activeWindow.site}</p>
           </>
         )}
       </div>

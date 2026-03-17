@@ -19,6 +19,10 @@ KNOWN_SITES = {
     "twitter": "https://x.com",
 }
 
+
+# -------------------------------
+# CLEAN TARGET NAME
+# -------------------------------
 def extract_target_name(text: str):
     cleaned = text.lower().strip()
 
@@ -32,6 +36,10 @@ def extract_target_name(text: str):
 
     return cleaned.strip()
 
+
+# -------------------------------
+# OPEN WEBSITE
+# -------------------------------
 def open_website(site_text: str):
     site_name = extract_target_name(site_text)
 
@@ -40,8 +48,14 @@ def open_website(site_text: str):
             webbrowser.open(url)
             return True, f"Opening {key} website", key
 
-    return False, "Could not identify website", None
+    # fallback → google search
+    webbrowser.open(f"https://www.google.com/search?q={site_name}")
+    return True, f"Searching Google for {site_name}", "google"
 
+
+# -------------------------------
+# CLEAN SEARCH QUERY
+# -------------------------------
 def extract_search_query(query_text: str):
     cleaned = query_text.lower().strip()
 
@@ -51,16 +65,38 @@ def extract_search_query(query_text: str):
         "dhoondo",
         "find",
         "google par",
+        "google pe",
         "youtube par",
         "youtube pe",
-        "google pe",
+        "github par",
+        "github pe",
+        "open",
+        "khol do",
+        "khol",
+        "kholo",
+        "khojo"
+        "start",
+        "launch",
+        "website",
+        "site",
+        "app",
+        "jarvis",
+        "please",
+        "google",
+        "youtube",
+        "github",
     ]
 
     for phrase in removable_phrases:
-        cleaned = cleaned.replace(phrase, "")
+        cleaned = cleaned.replace(phrase, " ")
 
+    cleaned = " ".join(cleaned.split())
     return cleaned.strip()
 
+
+# -------------------------------
+# SMART SEARCH ENGINE
+# -------------------------------
 def search_web(query_text: str, context_site: str | None = None):
     cleaned = extract_search_query(query_text)
 
@@ -74,12 +110,20 @@ def search_web(query_text: str, context_site: str | None = None):
         return True, f"Searching YouTube for {cleaned}"
 
     if context_site == "github":
-        webbrowser.open(f"https://github.com/search?q={encoded}")
+        webbrowser.open(f"https://github.com/search?q={encoded}&type=repositories")
         return True, f"Searching GitHub for {cleaned}"
 
     if context_site == "google":
         webbrowser.open(f"https://www.google.com/search?q={encoded}")
         return True, f"Searching Google for {cleaned}"
 
+    if "youtube" in query_text.lower():
+        webbrowser.open(f"https://www.youtube.com/results?search_query={encoded}")
+        return True, f"Searching YouTube for {cleaned}"
+
+    if "github" in query_text.lower():
+        webbrowser.open(f"https://github.com/search?q={encoded}&type=repositories")
+        return True, f"Searching GitHub for {cleaned}"
+
     webbrowser.open(f"https://www.google.com/search?q={encoded}")
-    return True, f"Searching for {cleaned}"
+    return True, f"Searching Google for {cleaned}"

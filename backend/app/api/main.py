@@ -21,6 +21,7 @@ from app.actions.input_control import (
     right_click,
 )
 
+from app.core.window_state import get_active_context
 from app.actions.input_control import double_click
 from app.brain.command_splitter import split_commands
 from app.brain.intent_parser import parse_intent
@@ -54,9 +55,18 @@ class CommandRequest(BaseModel):
 def root():
     return {"message": "Jarvis backend running"}
 
-
 def process_single_command(cmd: str):
     intent = parse_intent(cmd)
+
+    active = get_active_context()
+    if active.get("app") or active.get("site") or active.get("title"):
+        set_context(
+            app=active.get("app"),
+            site=active.get("site"),
+            window_title=active.get("title")
+        )
+
+    context = get_context()
 
     try:
         if intent["type"] == "type":
@@ -117,28 +127,49 @@ def process_single_command(cmd: str):
 
         if intent["type"] == "folder":
             success, message = open_folder(cmd)
+            if success:
+                set_context(app="explorer", site=None)
             return success, message, "executing" if success else "idle"
 
         if intent["type"] == "website":
             success, message, site_name = open_website(cmd)
+            if success:
+                set_context(app="browser", site=site_name)
             return success, message, "executing" if success else "idle"
 
         if intent["type"] == "search":
-            success, message = search_web(cmd)
+            context_site = context.get("site")
+            success, message = search_web(cmd, context_site=context_site)
             return success, message, "executing" if success else "idle"
 
         if intent["type"] == "open":
             success, message, allow_web_fallback = open_app(cmd)
 
             if success:
+                lowered = cmd.lower()
+
+                if "chrome" in lowered:
+                    set_context(app="chrome", site=None)
+                elif "youtube" in lowered:
+                    set_context(app="browser", site="youtube")
+                elif "google" in lowered:
+                    set_context(app="browser", site="google")
+                elif "github" in lowered:
+                    set_context(app="browser", site="github")
+                elif "notepad" in lowered:
+                    set_context(app="notepad", site=None)
+                else:
+                    set_context(app=lowered, site=None)
+
                 return success, message, "executing"
 
             if allow_web_fallback:
                 website_success, website_message, site_name = open_website(cmd)
                 if website_success:
+                    set_context(app="browser", site=site_name)
                     return True, website_message, "executing"
 
-                search_success, search_message = search_web(cmd)
+                search_success, search_message = search_web(cmd, context_site=context.get("site"))
                 if search_success:
                     return True, search_message, "executing"
 
@@ -173,13 +204,16 @@ def handle_command(data: CommandRequest):
 
     final_message = " | ".join(results)
     speak(final_message)
+    
+    active = get_active_context()
 
     return {
         "status": "success",
         "message": final_message,
         "state": final_state,
         "steps": commands,
-        "context": get_context()
+        "context": get_context(),
+        "active_window": active
     }
 
 
