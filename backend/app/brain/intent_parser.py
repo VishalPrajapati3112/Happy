@@ -33,6 +33,27 @@ def parse_intent(text: str):
 
     if "tab dabao" in text:
         return {"type": "tab"}
+    
+    if "mouse position" in text or "cursor position" in text or "mouse kaha hai" in text:
+        return {"type": "mouse_position"}
+
+    if "move mouse to" in text or "mouse le jao" in text:
+        return {"type": "move_mouse"}
+
+    if "click at" in text:
+        return {"type": "click_at"}
+
+    if "double click at" in text:
+        return {"type": "double_click_at"}
+
+    if "right click at" in text:
+        return {"type": "right_click_at"}
+
+    if "drag to" in text:
+        return {"type": "drag_to"}
+
+    if "scroll by" in text:
+        return {"type": "scroll_by"}
 
     if "escape dabao" in text or "esc dabao" in text:
         return {"type": "escape"}

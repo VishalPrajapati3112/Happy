@@ -19,6 +19,17 @@ from app.actions.input_control import (
     scroll_up,
     left_click,
     right_click,
+   
+)
+
+from app.actions.screen_control import (
+    get_mouse_position,
+    move_mouse_to,
+    click_at,
+    double_click_at,
+    right_click_at,
+    drag_mouse_to,
+    scroll_amount,
 )
 
 from app.core.window_state import get_active_context
@@ -55,18 +66,38 @@ class CommandRequest(BaseModel):
 def root():
     return {"message": "Jarvis backend running"}
 
+import re
+
+def extract_xy(cmd: str):
+    numbers = re.findall(r"-?\d+", cmd)
+    if len(numbers) >= 2:
+        return int(numbers[0]), int(numbers[1])
+    return None, None
+
+
+def extract_scroll_amount(cmd: str):
+    numbers = re.findall(r"-?\d+", cmd)
+    if numbers:
+        return int(numbers[0])
+    if "down" in cmd.lower():
+        return -500
+    if "up" in cmd.lower():
+        return 500
+    return -500
+
 def process_single_command(cmd: str):
     intent = parse_intent(cmd)
+    print("CMD:", cmd, "| INTENT:", intent)
 
-    active = get_active_context()
-    if active.get("app") or active.get("site") or active.get("title"):
-        set_context(
-            app=active.get("app"),
-            site=active.get("site"),
-            window_title=active.get("title")
-        )
+    # active = get_active_context()
+    # if active.get("app") or active.get("site") or active.get("title"):
+    #     set_context(
+    #         app=active.get("app"),
+    #         site=active.get("site"),
+    #         window_title=active.get("title")
+    #     )
 
-    context = get_context()
+    # context = get_context()
 
     try:
         if intent["type"] == "type":
@@ -96,6 +127,50 @@ def process_single_command(cmd: str):
         if intent["type"] == "paste":
             success, message = press_ctrl_v()
             return success, message, "executing"
+        
+        if intent["type"] == "mouse_position":
+            success, message = get_mouse_position()
+            return success, message, "executing"
+
+        if intent["type"] == "move_mouse":
+            x, y = extract_xy(cmd)
+            if x is None or y is None:
+                return False, "Could not find X Y coordinates", "idle"
+            success, message = move_mouse_to(x, y)
+            return success, message, "executing"
+
+        if intent["type"] == "click_at":
+            x, y = extract_xy(cmd)
+            if x is None or y is None:
+                return False, "Could not find X Y coordinates", "idle"
+            success, message = click_at(x, y)
+            return success, message, "executing"
+
+        if intent["type"] == "double_click_at":
+            x, y = extract_xy(cmd)
+            if x is None or y is None:
+                return False, "Could not find X Y coordinates", "idle"
+            success, message = double_click_at(x, y)
+            return success, message, "executing"
+
+        if intent["type"] == "right_click_at":
+            x, y = extract_xy(cmd)
+            if x is None or y is None:
+                return False, "Could not find X Y coordinates", "idle"
+            success, message = right_click_at(x, y)
+            return success, message, "executing"
+
+        if intent["type"] == "drag_to":
+            x, y = extract_xy(cmd)
+            if x is None or y is None:
+                return False, "Could not find X Y coordinates", "idle"
+            success, message = drag_mouse_to(x, y)
+            return success, message, "executing"
+
+        if intent["type"] == "scroll_by":
+            amount = extract_scroll_amount(cmd)
+            success, message = scroll_amount(amount)
+            return success, message, "executing"
 
         if intent["type"] == "new_tab":
             success, message = new_tab()
@@ -124,6 +199,8 @@ def process_single_command(cmd: str):
         if intent["type"] == "double_click":
             success, message = double_click()
             return success, message, "executing"
+        
+        context = get_context()
 
         if intent["type"] == "folder":
             success, message = open_folder(cmd)
@@ -138,8 +215,15 @@ def process_single_command(cmd: str):
             return success, message, "executing" if success else "idle"
 
         if intent["type"] == "search":
-            context_site = context.get("site")
-            success, message = search_web(cmd, context_site=context_site)
+            active = get_active_context()
+            if active.get("app") or active.get("site") or active.get("window_title"):
+                set_context(
+                    app=active.get("app"),
+                    site=active.get("site"),
+                    window_title=active.get("window_title")
+                )
+            context = get_context()
+            success, message = search_web(cmd, context_site=context.get("site"))
             return success, message, "executing" if success else "idle"
 
         if intent["type"] == "open":
@@ -205,7 +289,7 @@ def handle_command(data: CommandRequest):
     final_message = " | ".join(results)
     speak(final_message)
     
-    active = get_active_context()
+    # active = get_active_context()
 
     return {
         "status": "success",
@@ -213,7 +297,7 @@ def handle_command(data: CommandRequest):
         "state": final_state,
         "steps": commands,
         "context": get_context(),
-        "active_window": active
+        # "active_window": active
     }
 
 

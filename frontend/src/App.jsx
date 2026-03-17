@@ -27,7 +27,7 @@ function App() {
       setResponse(data.message || "Done");
       setState(data.state || "idle");
       setHeardText(command);
-      setActiveWindow(data.active_window || null);
+    //   //setActiveWindow(data.active_window || null);
       setCommand("");
     // eslint-disable-next-line no-unused-vars
     } catch (error) {
